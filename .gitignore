@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 运行时缓存与打包产物（不应入库）
+cache/
+dist/
+build/
+*.spec
+
+# 日志与环境
+*.log
+.env
+
+# IDE / 系统
+.vscode/
+.idea/
+.DS_Store

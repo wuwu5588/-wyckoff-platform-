@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>威科夫研究平台</title>
+<script src="/static/echarts.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0b0e14; --card:#141922; --card2:#1a2030; --line:#2a3344;
+    --fg:#d8dee9; --muted:#8b95a7; --dim:#5c6675;
+    --red:#ef4444; --green:#22c55e; --amber:#f59e0b; --blue:#3b82f6; --purple:#a78bfa;
+  }
+  body{background:var(--bg);color:var(--fg);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:13px;line-height:1.6}
+  header{display:flex;align-items:center;gap:18px;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;letter-spacing:1px}
+  .logo .mark{width:24px;height:24px;background:linear-gradient(135deg,var(--red),var(--amber));border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:900}
+  .search{display:flex;gap:6px;flex:1;max-width:420px}
+  .search input{flex:1;background:#0e1320;border:1px solid var(--line);color:var(--fg);padding:7px 10px;border-radius:6px;font-size:13px;outline:none}
+  .search input:focus{border-color:var(--amber)}
+  .search button{background:var(--amber);color:#1a1206;border:none;padding:7px 18px;border-radius:6px;cursor:pointer;font-weight:600}
+  .search button:hover{filter:brightness(1.1)}
+  .tabs{display:flex;gap:4px}
+  .tab{padding:6px 14px;color:var(--muted);cursor:pointer;border-radius:5px;font-size:13px}
+  .tab.active{background:var(--card2);color:var(--fg)}
+  .tab:hover{color:var(--fg)}
+
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:14px;padding:14px}
+  .left-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .right-col{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+  .card h3{font-size:12px;color:var(--muted);letter-spacing:2px;margin-bottom:10px;font-weight:500}
+  .stock-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .stock-bar .name{font-size:18px;font-weight:700}
+  .stock-bar .code{color:var(--muted);margin-left:8px;font-size:13px}
+  .stock-bar .meta{color:var(--muted);font-size:12px;margin-top:2px}
+  .up{color:var(--red)} .down{color:var(--green)}
+  .days-switch{display:flex;gap:4px}
+  .days-switch button{background:var(--card2);color:var(--muted);border:1px solid var(--line);padding:4px 12px;border-radius:5px;cursor:pointer;font-size:12px}
+  .days-switch button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  .chart-box{background:var(--card);border:1px solid var(--line);border-radius:8px;height:440px;padding:6px}
+
+  /* 状态卡 */
+  .status-card .phase-label{font-size:17px;font-weight:700;color:var(--amber);margin-bottom:8px}
+  .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-bottom:10px}
+  .status-grid .k{color:var(--muted);font-size:11px}
+  .status-grid .v{font-size:14px;font-weight:600}
+  .actions{display:flex;gap:6px;margin-top:8px}
+  .actions button{flex:1;background:var(--card2);border:1px solid var(--line);color:var(--fg);padding:6px;border-radius:5px;cursor:pointer;font-size:12px}
+  .actions button:hover{border-color:var(--amber)}
+
+  /* 读数卡 */
+  .readings-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .reading{background:var(--card2);padding:8px 10px;border-radius:5px}
+  .reading .k{font-size:10px;color:var(--muted)}
+  .reading .v{font-size:16px;font-weight:700;margin-top:2px}
+
+  /* 五步读 */
+  .five-step .step{padding:8px 0;border-bottom:1px dashed var(--line)}
+  .five-step .step:last-child{border-bottom:none}
+  .five-step .step-title{font-weight:600;color:var(--amber);margin-bottom:3px;font-size:12px}
+  .five-step .step-body{color:var(--fg);font-size:12px}
+
+  /* 结论 */
+  .conclusion-card .summary{background:var(--card2);padding:10px;border-radius:5px;font-size:12px;line-height:1.7;border-left:3px solid var(--blue)}
+
+  /* 证伪 */
+  .falsify-strength{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:600;margin-bottom:8px}
+  .strength-低{background:rgba(34,197,94,.15);color:var(--green)}
+  .strength-中{background:rgba(245,158,11,.15);color:var(--amber)}
+  .strength-高{background:rgba(239,68,68,.15);color:var(--red)}
+  .falsify-list{list-style:none}
+  .falsify-list li{padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.6}
+  .falsify-list li:last-child{border-bottom:none}
+  .falsify-list .cond{color:var(--fg)}
+  .falsify-list .rule{color:var(--dim);font-size:10px;margin-left:6px}
+  .falsify-list .meaning{color:var(--muted);display:block;margin-top:2px}
+  .falsify-list .cur{color:var(--amber);margin-left:6px;font-size:11px}
+
+  /* 事件研究表 */
+  .study-table{width:100%;border-collapse:collapse;font-size:12px}
+  .study-table th,.study-table td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+  .study-table th{color:var(--muted);font-weight:500;font-size:11px}
+  .study-table td:first-child,.study-table th:first-child{text-align:left}
+  .pos-v{color:var(--red)} .neg-v{color:var(--green)}
+  .study-note{color:var(--dim);font-size:11px;margin-top:8px;line-height:1.6}
+  .param-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+  .param-item{display:flex;flex-direction:column;gap:4px}
+  .param-item label{font-size:12px;color:var(--muted)}
+  .param-item label .hint{color:var(--dim);font-size:11px;margin-left:6px}
+  .param-item input{background:var(--card2);border:1px solid var(--line);color:var(--fg);padding:7px 10px;border-radius:6px;font-size:13px;width:100%;box-sizing:border-box}
+  .param-item input:focus{outline:none;border-color:var(--amber)}
+
+  .empty{color:var(--muted);text-align:center;padding:40px}
+  .loading{color:var(--amber)}
+  .err{color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="mark">W</span>威科夫研究平台</div>
+  <div class="search">
+    <input id="codeInput" placeholder="输入股票代码，如 603259" value="603259" maxlength="6">
+    <button onclick="doAnalyze()">分析</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="analyze">分析</div>
+    <div class="tab" data-tab="params">参数</div>
+    <div class="tab" data-tab="history">历史</div>
+    <div class="tab" data-tab="watch">观察</div>
+  </div>
+</header>
+
+<div class="layout" id="analyzePanel">
+  <section class="left-col">
+    <div class="card">
+      <div class="stock-bar">
+        <div>
+          <span class="name" id="sName">—</span><span class="code" id="sCode">—</span>
+          <div class="meta" id="sMeta">请输入股票代码开始分析</div>
+        </div>
+        <div class="days-switch">
+          <button data-days="60">60日</button>
+          <button data-days="120" class="active">120日</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-box" id="chart"></div>
+    <div class="card five-step">
+      <h3>看 点 五 步 读</h3>
+      <div id="fiveStep"><div class="empty">暂无数据</div></div>
+    </div>
+  </section>
+
+  <aside class="right-col">
+    <div class="card status-card">
+      <div class="phase-label" id="phaseLabel">—</div>
+      <div class="status-grid" id="statusGrid"></div>
+      <div class="actions"><button>加入观察</button><button>控制仓位</button></div>
+    </div>
+    <div class="card readings-card">
+      <h3>量 价 读 数</h3>
+      <div class="readings-grid" id="readingsGrid"></div>
+    </div>
+    <div class="card conclusion-card">
+      <h3>结 论</h3>
+      <div class="summary" id="summary">—</div>
+    </div>
+    <div class="card">
+      <h3>证 伪 条 件</h3>
+      <div id="falsifyStrength"></div>
+      <ul class="falsify-list" id="falsifyList"></ul>
+    </div>
+    <div class="card">
+      <h3>内 置 事 件 研 究</h3>
+      <div id="studyTitle" style="font-size:12px;color:var(--muted);margin-bottom:6px">—</div>
+      <table class="study-table" id="studyTable"></table>
+      <div class="study-note" id="studyNote"></div>
+    </div>
+  </aside>
+</div>
+
+<div class="layout" id="paramPanel" style="display:none">
+  <section class="left-col" style="max-width:880px">
+    <div class="card">
+      <h3>参 数 调 节</h3>
+      <p style="color:var(--muted);font-size:12px;margin:4px 0 14px">阈值口径来自《威科夫操盘法》蒸馏报告 11.3 标注骨架。修改后点「应用并重新分析」生效。</p>
+      <div class="param-grid" id="paramGrid"></div>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button onclick="applyParams()">应用并重新分析</button>
+        <button onclick="resetParams()" style="background:var(--card2)">恢复默认</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>口 径 说 明</h3>
+      <ul style="color:var(--muted);font-size:12px;line-height:1.9;padding-left:18px">
+        <li>量比 vr = 当日换手率 / 20 日均换手率；&gt;vr_hi 为放量，&lt;vr_lo 为缩量</li>
+        <li>收盘位置 CLV = (close-low)/(high-low)；&gt;clv_strong 强收盘，&lt;clv_weak 弱收盘</li>
+        <li>事件窗口 event_n 取 20~40 根 K 线（蒸馏 11.3），骨架默认 30</li>
+        <li>跟随确认：事件后 confirm_window 日内出现「CLV&gt;confirm_clv 且量比&gt;confirm_vr」的阳线</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="layout" id="placeholderPanel" style="display:none">
+  <section class="left-col"><div class="card"><h3 id="phTitle">—</h3>
+  <p style="color:var(--muted);font-size:13px">该模块尚未实现，下一阶段开放。</p></div></section>
+</div>
+
+<script>
+let chart = null;
+let currentDays = 120;
+let currentParams = {};   // 用户自定义参数（空对象=用后端默认）
+
+const fmt = v => (v===null||v===undefined)? '—' : (typeof v==='number'? (isNaN(v)?'—':v.toFixed(2)) : v);
+
+// 参数面板字段定义（对齐后端 _PARAM_KEYS 与 events.DEFAULT_PARAMS）
+const PARAM_FIELDS = [
+  {key:'vr_hi', label:'放量阈值 vr_hi', hint:'蒸馏：>1.8', step:'0.1'},
+  {key:'vr_lo', label:'缩量阈值 vr_lo', hint:'蒸馏：<0.7', step:'0.1'},
+  {key:'clv_strong', label:'强收盘 CLV', hint:'spring/sos 要求', step:'0.05'},
+  {key:'clv_weak', label:'弱收盘 CLV', hint:'sow/ut 要求', step:'0.05'},
+  {key:'event_n', label:'事件窗口 n', hint:'20~40，默认 30', step:'1'},
+  {key:'confirm_window', label:'跟随确认窗口', hint:'事件后 N 日', step:'1'},
+  {key:'confirm_vr', label:'跟随确认量比', hint:'默认 1.2', step:'0.1'},
+  {key:'confirm_clv', label:'跟随确认 CLV', hint:'默认 0.6', step:'0.05'},
+];
+
+// Tab 切换
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  ['analyzePanel','paramPanel','placeholderPanel'].forEach(id=>{ document.getElementById(id).style.display='none'; });
+  if(tab==='analyze'){ document.getElementById('analyzePanel').style.display='grid'; }
+  else if(tab==='params'){ document.getElementById('paramPanel').style.display='grid'; }
+  else { document.getElementById('phTitle').textContent = tab==='history'?'历 史 回 顾':'观 察 名 单'; document.getElementById('placeholderPanel').style.display='grid'; }
+}
+document.querySelectorAll('.tab').forEach(t=>{ t.onclick = ()=>switchTab(t.dataset.tab); });
+
+// 渲染参数面板
+function renderParamGrid(values){
+  const grid = document.getElementById('paramGrid');
+  grid.innerHTML = PARAM_FIELDS.map(f=>{
+    const v = values[f.key];
+    return `<div class="param-item"><label>${f.label}<span class="hint">${f.hint}</span></label>`+
+      `<input type="number" step="${f.step}" data-key="${f.key}" value="${v}"></div>`;
+  }).join('');
+}
+async function loadParams(){
+  try{
+    const r = await fetch('/api/params');
+    const defs = await r.json();
+    // 已存在自定义值的保留，否则填默认
+    PARAM_FIELDS.forEach(f=>{ if(currentParams[f.key]==null) currentParams[f.key]=defs[f.key]; });
+    renderParamGrid(currentParams);
+  }catch(e){ /* 接口失败时不阻塞 */ }
+}
+function collectParams(){
+  const out = {};
+  document.querySelectorAll('#paramGrid input').forEach(inp=>{
+    const k = inp.dataset.key; const v = inp.value.trim();
+    if(v!=='') out[k] = +v;
+  });
+  return out;
+}
+function applyParams(){
+  currentParams = collectParams();
+  switchTab('analyze');
+  doAnalyze();
+}
+function resetParams(){
+  currentParams = {};
+  loadParams();
+}
+
+document.querySelectorAll('.days-switch button').forEach(b=>{
+  b.onclick = ()=>{ document.querySelectorAll('.days-switch button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); currentDays=+b.dataset.days; doAnalyze(); };
+});
+document.getElementById('codeInput').addEventListener('keydown',e=>{ if(e.key==='Enter') doAnalyze(); });
+
+async function doAnalyze(){
+  const code = document.getElementById('codeInput').value.trim();
+  if(!code) return;
+  document.getElementById('sMeta').innerHTML = '<span class="loading">正在拉取数据并分析（首次较慢，请耐心）…</span>';
+  document.getElementById('phaseLabel').textContent='—';
+  try{
+    const qs = Object.entries(currentParams).map(([k,v])=>`&${k}=${v}`).join('');
+    const r = await fetch(`/api/analyze?code=${encodeURIComponent(code)}&days=${currentDays}${qs}`);
+    const d = await r.json();
+    if(d.error){ document.getElementById('sMeta').innerHTML=`<span class="err">${d.error}</span>`; return; }
+    render(d);
+  }catch(e){
+    document.getElementById('sMeta').innerHTML=`<span class="err">请求失败：${e.message}</span>`;
+  }
+}
+
+function render(d){
+  // 顶栏
+  document.getElementById('sName').textContent = d.name || d.code;
+  document.getElementById('sCode').textContent = d.code;
+  const L = d.latest;
+  const cls = L.pct>=0?'up':'down';
+  document.getElementById('sMeta').innerHTML =
+    `${L.date}　<span class="${cls}">${L.close}（${L.pct>=0?'+':''}${L.pct}%）</span>　` +
+    `MA20 ${fmt(d.background.ma20)} / MA60 ${fmt(d.background.ma60)} / MA120 ${fmt(d.background.ma120)}　` +
+    `大周期：${d.background.regime}`;
+
+  // 状态卡
+  document.getElementById('phaseLabel').textContent = d.phase.label;
+  const sg = document.getElementById('statusGrid');
+  const rangeTxt = d.range.valid ? `${d.range.lo.toFixed(2)}–${d.range.hi.toFixed(2)}` : '无有效区间';
+  const posTxt = d.range.valid ? `${(d.range.pos*100).toFixed(1)}%（${d.phase.third||'—'} / ${d.phase.side||'—'}）` : '—';
+  sg.innerHTML = rowHtml('多空方向', d.background.regime) +
+    rowHtml('区间位置', rangeTxt) +
+    rowHtml('回调比例', d.swing.pullback_ratio??'—') +
+    rowHtml('控盘方', d.swing.controller) +
+    rowHtml('启动段 / 回踩段', `${d.swing.up_days??'—'}天 / ${d.swing.down_days??'—'}天`) +
+    rowHtml('启动量 / 回踩量', `${d.swing.up_vol_score??'—'} / ${d.swing.down_vol_score??'—'}`) +
+    rowHtml('最近事件', d.latest_event? `${d.latest_event.label}（${d.latest_event.date}）`:'—') +
+    rowHtml('跟随确认', d.latest_event? (d.latest_event.confirmed?'已确认':'未确认') :'—');
+
+  // 读数卡
+  const rg = document.getElementById('readingsGrid');
+  rg.innerHTML =
+    rdHtml('最新价', L.close) + rdHtml('量比', L.vr) +
+    rdHtml('收盘位置 CLV', L.clv) + rdHtml('当日振幅', L.amplitude==null?null:L.amplitude+'%') +
+    rdHtml('当日换手', L.turnover==null?null:L.turnover+'%') + rdHtml('20日均量', L.avg_vol_20==null?null:L.avg_vol_20+'万手') +
+    rdHtml('ATR', L.atr_pct==null?null:L.atr_pct+'%') + rdHtml('20日涨幅', L.gain_20==null?null:(L.gain_20>0?'+':'')+L.gain_20+'%');
+
+  // K线图
+  drawChart(d);
+
+  // 五步读
+  const fs = document.getElementById('fiveStep');
+  fs.innerHTML = '';
+  for(const [k,v] of Object.entries(d.five_step)){
+    fs.innerHTML += `<div class="step"><div class="step-title">${k}</div><div class="step-body">${v}</div></div>`;
+  }
+
+  // 结论
+  document.getElementById('summary').textContent = d.summary;
+
+  // 证伪
+  const st = document.getElementById('falsifyStrength');
+  st.innerHTML = `<span class="falsify-strength strength-${d.falsify_strength}">证伪强度：${d.falsify_strength}</span>` +
+    `<span style="color:var(--dim);font-size:11px;margin-left:8px">这是数据与形态证据的强度，不是胜率承诺</span>`;
+  const fl = document.getElementById('falsifyList');
+  fl.innerHTML = d.falsify.map((c,i)=>
+    `<li><div><span class="cond">${i+1}. ${c.cond}</span><span class="rule">→ ${c.rule}</span>${c.current?`<span class="cur">（${c.current}）</span>`:''}</div><span class="meaning">${c.meaning}</span></li>`
+  ).join('');
+
+  // 事件研究
+  const s = d.event_study;
+  document.getElementById('studyTitle').textContent = s.title;
+  let th = '<thead><tr><th>条件</th><th>n</th><th>10日超额</th><th>20日超额</th><th>胜率</th></tr></thead><tbody>';
+  s.rows.forEach(r=>{
+    th += `<tr><td>${r.group}</td><td>${r.n??'—'}</td>`+
+      `<td class="${r.r10!=null&&r.r10>=0?'pos-v':'neg-v'}">${r.r10!=null?r.r10.toFixed(2)+'%':'—'}</td>`+
+      `<td class="${r.r20!=null&&r.r20>=0?'pos-v':'neg-v'}">${r.r20!=null?r.r20.toFixed(2)+'%':'—'}</td>`+
+      `<td>${r.wr!=null?r.wr.toFixed(1)+'%':'—'}</td></tr>`;
+  });
+  th += '</tbody>';
+  document.getElementById('studyTable').innerHTML = th;
+  document.getElementById('studyNote').textContent = s.note;
+}
+
+function rowHtml(k,v){ return `<div class="k">${k}</div><div class="v">${v??'—'}</div>`; }
+function rdHtml(k,v){ return `<div class="reading"><div class="k">${k}</div><div class="v">${fmt(v)}</div></div>`; }
+
+function drawChart(d){
+  const kl = d.kline;
+  const dates = kl.map(x=>x.date);
+  const ohlc = kl.map(x=>[x.open,x.close,x.low,x.high]);
+  const vols = kl.map(x=>x.volume);
+  const volColor = kl.map(x=> x.close>=x.open ? '#ef4444' : '#22c55e');
+  const ma20 = kl.map(x=>x.ma20), ma60 = kl.map(x=>x.ma60), ma120 = kl.map(x=>x.ma120);
+
+  // 事件标注点
+  const evtPts = [];
+  kl.forEach((x,i)=>{ if(x.event){ evtPts.push({name:x.event, value:[dates[i], x.high*1.005], itemStyle:{color:'#f59e0b'}}); } });
+
+  if(!chart) chart = echarts.init(document.getElementById('chart'));
+  const isDark = true;
+  chart.setOption({
+    backgroundColor:'transparent',
+    animation:false,
+    legend:{data:['K线','MA20','MA60','MA120'], textStyle:{color:'#8b95a7'}, top:0, right:10},
+    tooltip:{trigger:'axis', axisPointer:{type:'cross'}, backgroundColor:'#1a2030', borderColor:'#2a3344', textStyle:{color:'#d8dee9'}},
+    axisPointer:{link:[{xAxisIndex:'all'}]},
+    grid:[
+      {left:50, right:20, top:30, height:'58%'},
+      {left:50, right:20, top:'74%', height:'18%'}
+    ],
+    xAxis:[
+      {type:'category', data:dates, gridIndex:0, axisLine:{lineStyle:{color:'#2a3344'}}, axisLabel:{color:'#5c6675',fontSize:10}},
+      {type:'category', data:dates, gridIndex:1, axisLine:{lineStyle:{color:'#2a3344'}}, axisLabel:{show:false}}
+    ],
+    yAxis:[
+      {scale:true, gridIndex:0, splitLine:{lineStyle:{color:'#1a2030'}}, axisLabel:{color:'#5c6675',fontSize:10}},
+      {scale:true, gridIndex:1, splitLine:{show:false}, axisLabel:{color:'#5c6675',fontSize:10}}
+    ],
+    dataZoom:[{type:'inside', xAxisIndex:[0,1], start:0, end:100},{type:'slider', xAxisIndex:[0,1], bottom:0, height:16, textStyle:{color:'#5c6675'}}],
+    series:[
+      {name:'K线', type:'candlestick', data:ohlc, xAxisIndex:0, yAxisIndex:0,
+        itemStyle:{color:'#ef4444', color0:'#22c55e', borderColor:'#ef4444', borderColor0:'#22c55e'}},
+      {name:'MA20', type:'line', data:ma20, xAxisIndex:0, yAxisIndex:0, smooth:true, showSymbol:false, lineStyle:{color:'#f59e0b', width:1}},
+      {name:'MA60', type:'line', data:ma60, xAxisIndex:0, yAxisIndex:0, smooth:true, showSymbol:false, lineStyle:{color:'#3b82f6', width:1}},
+      {name:'MA120', type:'line', data:ma120, xAxisIndex:0, yAxisIndex:0, smooth:true, showSymbol:false, lineStyle:{color:'#a78bfa', width:1}},
+      {name:'事件', type:'scatter', data:evtPts, xAxisIndex:0, yAxisIndex:0, symbol:'triangle', symbolSize:12,
+        label:{show:true, formatter:p=>p.data.name, position:'top', color:'#f59e0b', fontSize:10}},
+      {name:'成交量', type:'bar', data:vols.map((v,i)=>({value:v, itemStyle:{color:volColor[i]}})), xAxisIndex:1, yAxisIndex:1}
+    ]
+  });
+}
+window.addEventListener('resize', ()=>chart && chart.resize());
+// 启动：加载参数默认值 + 默认分析
+loadParams();
+doAnalyze();
+</script>
+</body>
+</html>
